@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Case File: Trust or Traitor</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+:root{
+  --ink:#1a1815;
+  --paper:#ece5d3;
+  --paper-dim:#ddd3ba;
+  --redact:#0d0c0a;
+  --stamp-red:#a13d2a;
+  --trust-teal:#3d6b5c;
+  --pencil:#6b6459;
+  --pencil-light:#9c9384;
+  --paper-shadow:rgba(0,0,0,0.35);
+}
+
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--ink);
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255,255,255,0.02) 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(255,255,255,0.015) 0%, transparent 45%);
+  color:var(--paper);
+  font-family:'IBM Plex Sans', sans-serif;
+  min-height:100vh;
+  padding:28px 20px 60px;
+}
+
+.wrap{ max-width:920px; margin:0 auto; }
+
+/* header */
+.masthead{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  border-bottom:3px double var(--pencil);
+  padding-bottom:14px;
+  margin-bottom:22px;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.masthead h1{
+  font-family:'Special Elite', monospace;
+  font-size:28px;
+  letter-spacing:1px;
+  margin:0;
+  color:var(--paper);
+}
+.masthead .sub{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px;
+  color:var(--pencil-light);
+  letter-spacing:2px;
+  text-transform:uppercase;
+}
+.case-no{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px;
+  color:var(--stamp-red);
+  border:1px solid var(--stamp-red);
+  padding:4px 10px;
+  transform:rotate(-2deg);
+  white-space:nowrap;
+}
+
+/* tabs */
+.tabs{
+  display:flex;
+  gap:6px;
+  margin-bottom:20px;
+  flex-wrap:wrap;
+}
+.tab{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12px;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  background:var(--paper-dim);
+  color:var(--redact);
+  border:none;
+  padding:10px 16px;
+  cursor:pointer;
+  clip-path:polygon(0 0, 100% 0, 94% 100%, 0% 100%);
+  opacity:0.55;
+  transition:opacity .15s ease, transform .15s ease;
+}
+.tab:hover{ opacity:0.8; }
+.tab.active{
+  opacity:1;
+  background:var(--paper);
+  transform:translateY(-2px);
+  box-shadow:0 4px 0 rgba(0,0,0,0.25);
+}
+
+.panel{ display:none; }
+.panel.active{ display:block; animation:fadeIn .25s ease; }
+@keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+/* document card */
+.doc{
+  background:var(--paper);
+  color:var(--redact);
+  padding:26px 28px;
+  box-shadow:0 14px 30px var(--paper-shadow);
+  position:relative;
+  margin-bottom:18px;
+}
+.doc::before{
+  content:"";
+  position:absolute;
+  top:-8px; left:26px;
+  width:34px; height:16px;
+  background:linear-gradient(135deg,#8a8a8a,#c9c9c9);
+  clip-path:polygon(10% 0,90% 0,100% 100%,0% 100%);
+  box-shadow:0 1px 2px rgba(0,0,0,0.4);
+}
+.doc h2{
+  font-family:'Special Elite', monospace;
+  font-size:18px;
+  margin:6px 0 4px;
+  letter-spacing:0.5px;
+}
+.doc .hint{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12px;
+  color:var(--pencil);
+  margin-bottom:16px;
+  line-height:1.6;
+}
+
+label{
+  display:block;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  color:var(--pencil);
+  margin-bottom:6px;
+}
+textarea, input[type=number]{
+  width:100%;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:14px;
+  background:#fbf8f0;
+  border:1px solid var(--pencil-light);
+  padding:10px 12px;
+  color:var(--redact);
+}
+textarea{ min-height:120px; resize:vertical; }
+input[type=number]{ width:80px; }
+
+.row{ display:flex; gap:24px; flex-wrap:wrap; margin-bottom:16px; }
+.field{ flex:1; min-width:200px; }
+
+button.action{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  background:var(--redact);
+  color:var(--paper);
+  border:none;
+  padding:11px 20px;
+  cursor:pointer;
+  transition:transform .12s ease, background .12s ease;
+}
+button.action:hover{ transform:translateY(-1px); background:#000; }
+button.action.teal{ background:var(--trust-teal); }
+button.action.red{ background:var(--stamp-red); }
+button.action:disabled{ opacity:0.35; cursor:not-allowed; transform:none; }
+
+/* case file grid (setup reveal) */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(180px,1fr));
+  gap:12px;
+  margin-top:18px;
+}
+.file-card{
+  background:#fbf8f0;
+  border:1px solid var(--pencil-light);
+  padding:12px 14px;
+  cursor:pointer;
+  position:relative;
+  min-height:78px;
+}
+.file-card .name{
+  font-family:'IBM Plex Sans', sans-serif;
+  font-weight:600;
+  font-size:14px;
+  margin-bottom:8px;
+}
+.file-card .role-bar{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px;
+  letter-spacing:2px;
+  padding:5px 8px;
+  background:var(--redact);
+  color:var(--redact);
+  display:inline-block;
+  border-radius:2px;
+}
+.file-card.revealed .role-bar{
+  color:var(--paper);
+}
+.file-card.revealed.trusted .role-bar{ background:var(--trust-teal); }
+.file-card.revealed.traitor .role-bar{ background:var(--stamp-red); }
+.file-card .tap-hint{
+  position:absolute; top:10px; right:10px;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:9px; color:var(--pencil-light);
+}
+
+.warn{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px;
+  color:var(--stamp-red);
+  border-left:3px solid var(--stamp-red);
+  padding:8px 12px;
+  margin-top:16px;
+  background:rgba(161,61,42,0.06);
+  line-height:1.6;
+}
+
+/* live board */
+.board-top{
+  display:grid;
+  grid-template-columns:1.1fr 1fr;
+  gap:16px;
+  margin-bottom:16px;
+}
+@media(max-width:680px){ .board-top{ grid-template-columns:1fr; } }
+
+.timer-display{
+  font-family:'Special Elite', monospace;
+  font-size:54px;
+  text-align:center;
+  letter-spacing:2px;
+  padding:14px 0 6px;
+  transition:color .3s ease;
+}
+.timer-display.low{ color:var(--stamp-red); }
+.timer-controls{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:8px;}
+.timer-set{ display:flex; gap:8px; justify-content:center; margin-top:10px; flex-wrap:wrap; }
+.timer-set button{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px;
+  background:transparent;
+  border:1px solid var(--pencil-light);
+  color:var(--redact);
+  padding:5px 10px;
+  cursor:pointer;
+}
+.timer-set button:hover{ background:var(--paper-dim); }
+
+.prompt-box{
+  font-family:'Special Elite', monospace;
+  font-size:16px;
+  line-height:1.55;
+  min-height:70px;
+  display:flex;
+  align-items:center;
+}
+.prompt-nav{ margin-top:10px; display:flex; gap:8px; align-items:center; }
+.prompt-count{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--pencil); }
+
+.vote-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(150px,1fr));
+  gap:10px;
+}
+.vote-card{
+  background:#fbf8f0;
+  border:1px solid var(--pencil-light);
+  padding:10px 12px;
+  text-align:center;
+}
+.vote-card .name{ font-weight:600; font-size:13px; margin-bottom:8px; }
+.vote-card .count{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:22px;
+  margin-bottom:6px;
+}
+.vote-buttons{ display:flex; gap:6px; justify-content:center; }
+.vote-buttons button{
+  width:26px; height:26px;
+  border:1px solid var(--pencil-light);
+  background:transparent;
+  cursor:pointer;
+  font-family:'IBM Plex Mono', monospace;
+}
+.vote-buttons button:hover{ background:var(--paper-dim); }
+
+.reveal-zone{ margin-top:22px; text-align:center; }
+.reveal-results{
+  margin-top:18px;
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(150px,1fr));
+  gap:10px;
+}
+.stamp-card{
+  background:#fbf8f0;
+  border:2px solid var(--pencil-light);
+  padding:14px 10px;
+  text-align:center;
+  position:relative;
+  animation:stampIn .35s ease;
+}
+@keyframes stampIn{ from{ transform:scale(1.4) rotate(-8deg); opacity:0;} to{ transform:scale(1) rotate(0); opacity:1;} }
+.stamp-card .name{ font-weight:600; font-size:13px; margin-bottom:8px;}
+.stamp-card .stamp{
+  font-family:'Special Elite', monospace;
+  font-size:13px;
+  letter-spacing:1px;
+  padding:4px 8px;
+  display:inline-block;
+  border:2px solid;
+  transform:rotate(-3deg);
+}
+.stamp-card.trusted .stamp{ color:var(--trust-teal); border-color:var(--trust-teal); }
+.stamp-card.traitor .stamp{ color:var(--stamp-red); border-color:var(--stamp-red); }
+
+/* debrief */
+.debrief-block{ margin-bottom:20px; }
+.debrief-block h3{
+  font-family:'Special Elite', monospace;
+  font-size:15px;
+  color:var(--trust-teal);
+  margin-bottom:8px;
+}
+.debrief-block ul{ margin:0; padding-left:20px; line-height:1.8; font-size:14px; }
+.bridge{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12px;
+  color:var(--pencil);
+  border-top:1px dashed var(--pencil-light);
+  padding-top:14px;
+  margin-top:6px;
+  line-height:1.7;
+}
+
+.empty-note{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12px;
+  color:var(--pencil);
+  margin-top:14px;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <h1>Case File: Trust or Traitor</h1>
+      <div class="sub">First-Time Manager Program &mdash; Trust Module Opener</div>
+    </div>
+    <div class="case-no">FILE NO. FTM&ndash;TR01</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-panel="setup">01 &middot; Setup</button>
+    <button class="tab" data-panel="board">02 &middot; Live Board</button>
+    <button class="tab" data-panel="debrief">03 &middot; Debrief</button>
+  </div>
+
+  <!-- SETUP -->
+  <div class="panel active" id="panel-setup">
+    <div class="doc">
+      <h2>Assign the Case</h2>
+      <div class="hint">Enter each participant on a new line. Do this BEFORE the session &mdash; not on shared screen. You'll privately message each person their role a few minutes before you start.</div>
+      <div class="row">
+        <div class="field" style="flex:2;">
+          <label>Participants (one per line)</label>
+          <textarea id="names" placeholder="Aditi&#10;Rakesh&#10;Puneet&#10;Ankit&#10;Ashish&#10;Sandeep"></textarea>
+        </div>
+        <div class="field" style="flex:1; min-width:140px;">
+          <label>Traitors</label>
+          <input type="number" id="traitorCount" min="1" value="1">
+          <div class="empty-note" id="suggestCount"></div>
+        </div>
+      </div>
+      <button class="action" id="assignBtn">Assign Roles</button>
+      <div class="warn">Everyone else is a Trusted Ally. Traitors know each other; Allies don't know who's who. Tap a card below to privately check a role before DMing it &mdash; tap again to re-redact before you share your screen.</div>
+      <div class="grid" id="setupGrid"></div>
+    </div>
+  </div>
+
+  <!-- LIVE BOARD -->
+  <div class="panel" id="panel-board">
+    <div class="board-top">
+      <div class="doc">
+        <h2>Round Timer</h2>
+        <div class="timer-display" id="timerDisplay">03:00</div>
+        <div class="timer-controls">
+          <button class="action teal" id="timerStart">Start</button>
+          <button class="action" id="timerPause">Pause</button>
+          <button class="action" id="timerReset">Reset</button>
+        </div>
+        <div class="timer-set">
+          <button data-secs="60">1 min</button>
+          <button data-secs="180">3 min</button>
+          <button data-secs="300">5 min</button>
+        </div>
+      </div>
+      <div class="doc">
+        <h2>Discussion Prompt</h2>
+        <div class="prompt-box" id="promptBox">Click "Assign Roles" in Setup first, then come back here.</div>
+        <div class="prompt-nav">
+          <button class="action" id="prevPrompt">&larr;</button>
+          <span class="prompt-count" id="promptCount"></span>
+          <button class="action" id="nextPrompt">&rarr;</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="doc">
+      <h2>Suspicion Board</h2>
+      <div class="hint">Click + as the group calls out or reacts with a name. Highest count is the group's prime suspect.</div>
+      <div class="vote-grid" id="voteGrid"></div>
+      <div class="reveal-zone">
+        <button class="action red" id="revealBtn">Reveal the Traitor(s)</button>
+        <div class="reveal-results" id="revealResults"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEBRIEF -->
+  <div class="panel" id="panel-debrief">
+    <div class="doc">
+      <h2>Bridge to the Real Work</h2>
+      <div class="debrief-block">
+        <h3>Ask the group</h3>
+        <ul>
+          <li>What specific things made you trust &mdash; or suspect &mdash; someone in the last round?</li>
+          <li>Was it what they said, how consistent they'd been, or something about their behaviour under pressure?</li>
+          <li>Did the group's top suspect turn out to be right? What does that tell us about how reliable our trust instincts actually are at work?</li>
+          <li>If you were a Traitor &mdash; what did you have to actively manage to keep your team's trust?</li>
+        </ul>
+      </div>
+      <div class="debrief-block">
+        <h3>Land the point</h3>
+        <ul>
+          <li>Trust builds fast on small, consistent signals &mdash; and breaks even faster on one inconsistency.</li>
+          <li>As a manager, your team is reading your consistency constantly, whether you intend it or not.</li>
+          <li>Sustaining trust isn't a one-time act &mdash; it's the accumulation of kept small commitments over time.</li>
+        </ul>
+      </div>
+      <div class="bridge">NEXT: move from "who do you trust and why" into the two behaviours that build and sustain it on your team &mdash; then into resilience, which is what keeps trust intact when things go wrong.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const promptSets = {
+  base: [
+    "Round 1: In 20 seconds, tell the group one thing a colleague did recently that made you trust them more.",
+    "Round 2: Without naming anyone, describe one behaviour that makes you personally slow to trust someone new.",
+    "Round 3: Each person makes a short case for who they'd bet on as a Trusted Ally &mdash; and why.",
+    "Final round: Cast your votes. Who's hiding something?"
+  ]
+};
+
+let state = { people: [], traitorCount: 1, revealedSetup: new Set(), voted: {} };
+let promptIndex = 0;
+let timerSeconds = 180, timerTotal = 180, timerRunning = false, timerInterval = null;
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+  });
+});
+
+// Suggest traitor count as names are typed
+document.getElementById('names').addEventListener('input', () => {
+  const n = document.getElementById('names').value.split('\n').map(s=>s.trim()).filter(Boolean).length;
+  const suggested = Math.max(1, Math.round(n/7));
+  document.getElementById('suggestCount').textContent = n ? `Suggested: ${suggested} for ${n} people` : '';
+});
+
+document.getElementById('assignBtn').addEventListener('click', () => {
+  const names = document.getElementById('names').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(names.length < 3){ alert('Add at least 3 participants.'); return; }
+  let tCount = parseInt(document.getElementById('traitorCount').value) || 1;
+  tCount = Math.min(tCount, Math.max(1, names.length - 2));
+
+  const shuffled = [...names].sort(() => Math.random() - 0.5);
+  const roles = shuffled.map((name, i) => ({ name, role: i < tCount ? 'traitor' : 'trusted', revealed:false }));
+  // re-sort back to original input order for display
+  state.people = names.map(n => roles.find(r => r.name === n));
+
+  renderSetupGrid();
+  renderVoteGrid();
+  promptIndex = 0;
+  renderPrompt();
+});
+
+function renderSetupGrid(){
+  const grid = document.getElementById('setupGrid');
+  grid.innerHTML = '';
+  state.people.forEach((p, idx) => {
+    const card = document.createElement('div');
+    card.className = 'file-card';
+    card.innerHTML = `<div class="tap-hint">TAP</div><div class="name">${p.name}</div><div class="role-bar">${p.revealed ? (p.role === 'traitor' ? 'TRAITOR' : 'TRUSTED ALLY') : '████████'}</div>`;
+    card.addEventListener('click', () => {
+      p.revealed = !p.revealed;
+      card.classList.toggle('revealed', p.revealed);
+      card.classList.toggle('traitor', p.revealed && p.role === 'traitor');
+      card.classList.toggle('trusted', p.revealed && p.role === 'trusted');
+      card.querySelector('.role-bar').textContent = p.revealed ? (p.role === 'traitor' ? 'TRAITOR' : 'TRUSTED ALLY') : '████████';
+    });
+    grid.appendChild(card);
+  });
+}
+
+function renderVoteGrid(){
+  const grid = document.getElementById('voteGrid');
+  grid.innerHTML = '';
+  state.people.forEach(p => {
+    if(!(p.name in state.voted)) state.voted[p.name] = 0;
+    const card = document.createElement('div');
+    card.className = 'vote-card';
+    card.innerHTML = `<div class="name">${p.name}</div><div class="count">${state.voted[p.name]}</div>
+      <div class="vote-buttons"><button data-act="minus">&minus;</button><button data-act="plus">+</button></div>`;
+    card.querySelector('[data-act="plus"]').addEventListener('click', () => {
+      state.voted[p.name]++; card.querySelector('.count').textContent = state.voted[p.name];
+    });
+    card.querySelector('[data-act="minus"]').addEventListener('click', () => {
+      state.voted[p.name] = Math.max(0, state.voted[p.name]-1); card.querySelector('.count').textContent = state.voted[p.name];
+    });
+    grid.appendChild(card);
+  });
+}
+
+document.getElementById('revealBtn').addEventListener('click', () => {
+  const zone = document.getElementById('revealResults');
+  zone.innerHTML = '';
+  state.people.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'stamp-card ' + p.role;
+    card.innerHTML = `<div class="name">${p.name}</div><div class="stamp">${p.role === 'traitor' ? 'TRAITOR' : 'TRUSTED'}</div>`;
+    zone.appendChild(card);
+  });
+});
+
+// Prompts
+function renderPrompt(){
+  const list = promptSets.base;
+  document.getElementById('promptBox').innerHTML = list[promptIndex];
+  document.getElementById('promptCount').textContent = `${promptIndex+1} / ${list.length}`;
+}
+document.getElementById('nextPrompt').addEventListener('click', () => {
+  promptIndex = Math.min(promptIndex+1, promptSets.base.length-1); renderPrompt();
+});
+document.getElementById('prevPrompt').addEventListener('click', () => {
+  promptIndex = Math.max(promptIndex-1, 0); renderPrompt();
+});
+renderPrompt();
+
+// Timer
+function updateTimerDisplay(){
+  const m = String(Math.floor(timerSeconds/60)).padStart(2,'0');
+  const s = String(timerSeconds%60).padStart(2,'0');
+  const disp = document.getElementById('timerDisplay');
+  disp.textContent = `${m}:${s}`;
+  disp.classList.toggle('low', timerSeconds <= 15);
+}
+document.querySelectorAll('.timer-set button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    timerTotal = parseInt(btn.dataset.secs); timerSeconds = timerTotal;
+    clearInterval(timerInterval); timerRunning = false;
+    updateTimerDisplay();
+  });
+});
+document.getElementById('timerStart').addEventListener('click', () => {
+  if(timerRunning) return;
+  timerRunning = true;
+  timerInterval = setInterval(() => {
+    if(timerSeconds > 0){ timerSeconds--; updateTimerDisplay(); }
+    else { clearInterval(timerInterval); timerRunning = false; }
+  }, 1000);
+});
+document.getElementById('timerPause').addEventListener('click', () => {
+  clearInterval(timerInterval); timerRunning = false;
+});
+document.getElementById('timerReset').addEventListener('click', () => {
+  clearInterval(timerInterval); timerRunning = false;
+  timerSeconds = timerTotal; updateTimerDisplay();
+});
+updateTimerDisplay();
+</script>
+</body>
+</html>
